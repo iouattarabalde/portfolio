@@ -115,7 +115,7 @@ def build_description(project, type_labels):
 
 
 def main():
-    with open(PROJECTS_JSON) as f:
+    with open(PROJECTS_JSON, encoding="utf-8") as f:
         data = json.load(f)
     type_labels = load_type_labels()
 
@@ -144,7 +144,7 @@ def main():
             # client), but search engines are asked to leave it out.
             robots='\n<meta name="robots" content="noindex">' if project.get("hidden") else "",
         )
-        with open(os.path.join(SHARE_OUT_DIR, f"{slug}.html"), "w") as f:
+        with open(os.path.join(SHARE_OUT_DIR, f"{slug}.html"), "w", encoding="utf-8", newline="\n") as f:
             f.write(html_out)
 
     print(f"Generated {len(data['projects'])} share pages + OG images.")

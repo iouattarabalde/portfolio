@@ -15,11 +15,12 @@
 <link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png">
 <link rel="alternate icon" href="favicon.ico">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/favicon-180.png">
-<!-- Generic sharing card: crawlers don't run JS, so per-project OG tags aren't possible
-     on a static host — every project link shares the same site-wide card as index.html. -->
+<!-- Generic sharing card, for a link to project.html?id=… itself: crawlers don't run JS, so
+     they never see which project it is. Each project's own card lives on its generated
+     share page, project/<slug>.html (scripts/generate_share_pages.py). -->
 <meta property="og:type" content="website">
 <meta property="og:title" content="Ismael OB — Colorist">
-<meta property="og:description" content="Color grading for commercials, music videos, film and television. Based in Montreal, available remote.">
+<meta property="og:description" content="Color grading for commercials, music videos and narrative work. Based in Montreal, available remote.">
 <meta property="og:image" content="https://ismaelob.com/assets/og-image.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -542,6 +543,9 @@
     });
   }
   function closeLightbox() {
+    // A swipe still sliding out opens the next still when it lands, which would bring the
+    // lightbox straight back after this close. Cancelling drops that step.
+    if (gestureAnimation) { gestureAnimation.cancel(); gestureAnimation = null; }
     const thumb = currentThumb();
     const thumbImg = thumb && thumb.querySelector('img');
 

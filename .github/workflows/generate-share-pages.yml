@@ -17,20 +17,24 @@ on:
 permissions:
   contents: write
 
-# Shares one concurrency group with bump-css-version.yml: both workflows commit
-# and push to main, and a single push touching style.css *and* assets/ used to
-# start both at once, leaving one to fail non-fast-forward. Serializing them
-# means the second starts from a checkout that already contains the first's
-# commit. Not cancel-in-progress: a skipped run would leave share pages stale.
+# One run at a time, in a group of its own: see bump-asset-versions.yml for what sharing
+# one group between the two workflows cost. They can run side by side, since they never
+# write the same files and the push below is retried. Not cancel-in-progress: a skipped
+# run would leave share pages stale.
 concurrency:
-  group: auto-commit-main
+  group: generate-share-pages
   cancel-in-progress: false
 
 jobs:
   generate:
     runs-on: ubuntu-latest
     steps:
+      # The tip of main, not the commit that triggered the run: by the time a queued run
+      # starts, another commit has often landed. Working from the older one ended in a
+      # rebase conflict (sitemap.xml, 22 Oct 2026) or in a version number already in use.
       - uses: actions/checkout@v4
+        with:
+          ref: main
 
       - uses: actions/setup-python@v5
         with:
@@ -54,10 +58,8 @@ jobs:
             echo "No changes to commit."
           else
             git commit -m "Auto-regenerate share pages + sitemap [skip ci]"
-            # Rebase-then-push, retried — see the matching block in
-            # bump-css-version.yml for the full reasoning. The concurrency group
-            # above should already prevent the collision; this also covers a
-            # human pushing to main mid-run.
+            # Rebase-then-push, retried: see the matching block in
+            # bump-asset-versions.yml for the full reasoning.
             for attempt in 1 2 3; do
               if git push; then
                 echo "Pushed on attempt $attempt."

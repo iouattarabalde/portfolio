@@ -12,7 +12,7 @@ name: Bump asset cache-busters
 # in it yet. One shared version number covers all three assets — see the script
 # for why that's a single counter and not one per file.
 #
-# The three data files the admin rewrites joined them in Sept 2026. None is a
+# The four data files the admin rewrites joined them in Sept 2026. None is a
 # shared asset like the other three, but all are rewritten on a save and need the
 # same busting for the same reason — see OPTIONAL_ASSETS in the script.
 #
@@ -35,6 +35,7 @@ on:
       - 'data/projects.json'
       - 'data/settings.json'
       - 'data/strings.json'
+      - 'data/reel.json'
 
 permissions:
   contents: write
@@ -42,15 +43,26 @@ permissions:
 # Serializes runs of this workflow so two quick pushes to a shared asset can't
 # both bump-and-push at once and collide. Not cancel-in-progress: every run must
 # actually finish, since skipping one would leave that change unbumped.
+#
+# The group is this workflow's own. GitHub keeps ONE waiting run per group and cancels
+# the others, so while it was shared with generate-share-pages (until Dec 2026) quick
+# saves in the admin made each workflow cancel the other's: hiding four projects on
+# 22 Oct 2026 left all four without a bump. Alone in its group, a run can only be
+# replaced by a newer run of the same workflow, which covers both changes.
 concurrency:
-  group: auto-commit-main
+  group: bump-asset-versions
   cancel-in-progress: false
 
 jobs:
   bump:
     runs-on: ubuntu-latest
     steps:
+      # The tip of main, not the commit that triggered the run: by the time a queued run
+      # starts, another commit has often landed. Working from the older one ended in a
+      # rebase conflict (sitemap.xml, 22 Oct 2026) or in a version number already in use.
       - uses: actions/checkout@v4
+        with:
+          ref: main
 
       - uses: actions/setup-python@v5
         with:
@@ -73,9 +85,8 @@ jobs:
             git commit -m "Auto-bump asset cache-busters [skip ci]"
             # Rebase-then-push, retried: the sibling workflow (generate-share-pages)
             # commits to main too, and a push from a job that started before its commit
-            # landed is rejected non-fast-forward. The concurrency group above already
-            # serializes THIS workflow against itself and against that one, so this is
-            # the belt to that braces — it also covers a human pushing mid-run.
+            # landed is rejected non-fast-forward. The two never write the same files, so
+            # the rebase is clean. It also covers a save from the admin mid-run.
             for attempt in 1 2 3; do
               if git push; then
                 echo "Pushed on attempt $attempt."
