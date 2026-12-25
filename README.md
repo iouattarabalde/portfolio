@@ -434,7 +434,7 @@ faire quand ils apparaissent.
 
 | Quand | Ce qui se passe |
 |---|---|
-| `data/projects.json`, `data/strings.json` ou une image change (donc : à chaque sauvegarde de projet ou de réglages dans l'admin) | `projects.json` est d'abord validé (ids uniques, fichiers réellement présents) ; si c'est bon, les coquilles de partage `project/<slug>.html`, les images `assets/og/<slug>.jpg` et `sitemap.xml` sont régénérées et commitées |
+| `data/projects.json`, `data/strings.json` ou une image change (donc : à chaque sauvegarde de projet ou de réglages dans l'admin) | `projects.json` est d'abord validé (ids uniques, fichiers réellement présents) ; si c'est bon, les coquilles de partage `project/<slug>.html`, les images `assets/og/<slug>.jpg` et `sitemap.xml` sont régénérées et commitées ; celles d'un projet effacé sont supprimées |
 | `style.css`, `site.js` **ou** `i18n.js` change | Le cache-buster `?v=N` — un seul numéro pour les trois fichiers — est incrémenté sur `index.html`, `project.html` **et** `admin/index.html`, puis commité |
 
 Deux détails qui ont déjà causé des ennuis et sont maintenant réglés :

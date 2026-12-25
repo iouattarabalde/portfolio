@@ -114,6 +114,30 @@ def build_description(project, type_labels):
     return f"{type_label} — color grading by Ismael OB, Montreal-based colorist."
 
 
+def remove_leftovers(slugs):
+    """Delete the page and image of projects that are gone from data/projects.json.
+
+    A hidden project is still in there, so its link keeps working. Only pages carrying
+    this script's own marker are deleted. Added Dec 2026: two removed projects had kept
+    a live share page for months.
+    """
+    removed = []
+    for name in sorted(os.listdir(SHARE_OUT_DIR)):
+        slug, ext = os.path.splitext(name)
+        path = os.path.join(SHARE_OUT_DIR, name)
+        if ext != ".html" or slug in slugs:
+            continue
+        with open(path, encoding="utf-8") as f:
+            if "Auto-generated share shell" not in f.read():
+                continue
+        os.remove(path)
+        image = os.path.join(OG_OUT_DIR, f"{slug}.jpg")
+        if os.path.exists(image):
+            os.remove(image)
+        removed.append(slug)
+    return removed
+
+
 def main():
     with open(PROJECTS_JSON, encoding="utf-8") as f:
         data = json.load(f)
@@ -147,7 +171,11 @@ def main():
         with open(os.path.join(SHARE_OUT_DIR, f"{slug}.html"), "w", encoding="utf-8", newline="\n") as f:
             f.write(html_out)
 
+    removed = remove_leftovers({project["id"] for project in data["projects"]})
+
     print(f"Generated {len(data['projects'])} share pages + OG images.")
+    if removed:
+        print(f"Removed the share pages of deleted projects: {', '.join(removed)}")
 
 
 if __name__ == "__main__":
