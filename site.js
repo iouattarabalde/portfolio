@@ -545,3 +545,34 @@ document.addEventListener('touchstart', function () {}, { passive: true });
 // visitors: the privacy page says the site stores nothing in the browser. Storage can
 // throw outright (blocked site data, some private modes), hence the guard.
 try { localStorage.removeItem('iob-lang'); } catch (err) { /* nothing to clear */ }
+
+// ---------------------------------------------------------------
+// Light images and data (Dec 2026)
+// ---------------------------------------------------------------
+// scripts/build_site_files.py writes an AVIF of every cover and still under assets/avif/,
+// and lists the widths that exist in each entry's "avif" field. avifSource() turns that into
+// the <source> of a <picture>; with no list it returns nothing and the JPEG is used.
+// Mirrors avif_path() in that script: boa/x.jpg at 640 -> assets/avif/boa/x-640.avif.
+function avifSource(filename, widths, sizes) {
+  if (!widths || !widths.length) return '';
+  var stem = 'assets/avif/' + filename.slice(0, filename.lastIndexOf('.'));
+  var srcset = widths.map(function (w) { return stem + '-' + w + '.avif ' + w + 'w'; }).join(', ');
+  return '<source type="image/avif" srcset="' + esc(srcset) + '" sizes="' + esc(sizes) + '">';
+}
+
+// An AVIF that fails to load would leave an empty frame, since a <picture> never moves on to
+// its next candidate by itself. Taking the <source> out makes the browser load the JPEG.
+// 'error' doesn't bubble, hence the capture.
+document.addEventListener('error', function (e) {
+  var picture = e.target && e.target.parentNode;
+  if (!picture || picture.nodeName !== 'PICTURE') return;
+  var source = picture.querySelector('source');
+  if (source) source.remove();
+}, true);
+
+function fetchJson(url) {
+  return fetch(url).then(function (r) {
+    if (!r.ok) throw new Error(url + ' : ' + r.status);
+    return r.json();
+  });
+}

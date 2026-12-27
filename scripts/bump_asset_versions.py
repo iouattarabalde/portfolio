@@ -66,10 +66,25 @@ ASSETS = ["style.css", "site.js", "i18n.js"]
 # is busted by i18n.js's number without anything here. The preloads in index.html and
 # project.html do sit in the HTML though, and have to move on the same counter or they
 # stop matching the request they exist to warm.
-OPTIONAL_ASSETS = ["data/projects.json", "data/settings.json", "data/strings.json", "data/reel.json"]
+#
+# data/home.json and data/p/<id>.json are generated from projects.json by
+# build_site_files.py (Dec 2026). project.html builds the second address from the literal
+# "data/p?v=N", which is what gets bumped here.
+OPTIONAL_ASSETS = ["data/projects.json", "data/settings.json", "data/strings.json", "data/reel.json",
+                   "data/home.json", "data/p"]
 
 VERSIONED = ASSETS + OPTIONAL_ASSETS
-PATTERN = re.compile(r'(%s)(\?v=)(\d+)' % "|".join(re.escape(a) for a in VERSIONED))
+# The public pages link the generated style.min.css, site.min.js and i18n.min.js, the admin
+# links the originals. Both count as the same asset: see asset_name().
+PATTERN = re.compile(r'(%s)(\?v=)(\d+)' % "|".join(
+    [re.escape(a).replace(r"\.", r"(?:\.min)?\.") for a in ASSETS]
+    + [re.escape(a) for a in OPTIONAL_ASSETS]))
+
+
+def asset_name(match):
+    return match.group(1).replace(".min.", ".")
+
+
 SKIP_DIRS = {".git", "node_modules", ".github"}
 
 
@@ -107,7 +122,7 @@ def main():
         path = os.path.join(REPO_ROOT, name)
         with open(path, encoding="utf-8") as f:
             text = f.read()
-        seen = {m.group(1): int(m.group(3)) for m in PATTERN.finditer(text)}
+        seen = {asset_name(m): int(m.group(3)) for m in PATTERN.finditer(text)}
         missing = [asset for asset in ASSETS if asset not in seen]
         if missing:
             print(f"ERROR: no {', '.join(m + '?v=N' for m in missing)} reference found in {name}")

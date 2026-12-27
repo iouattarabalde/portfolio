@@ -16,6 +16,11 @@ name: Bump asset cache-busters
 # shared asset like the other three, but all are rewritten on a save and need the
 # same busting for the same reason — see OPTIONAL_ASSETS in the script.
 #
+# Since Dec 2026 this job first runs scripts/build_site_files.py, which makes the light files
+# the public pages download (AVIF images, data/home.json, data/p/, the .min files). They are
+# committed together with the bump, so the pages never point at a version that isn't there.
+# assets/** is watched for that reason: a new or replaced image needs its AVIF.
+#
 # data/strings.json is listed here but reaches the browser differently: i18n.js
 # builds that URL itself and carries its own ?v= onto it, so what the bump has to
 # move for the strings is i18n.js's number, which it does for every page anyway.
@@ -36,6 +41,9 @@ on:
       - 'data/settings.json'
       - 'data/strings.json'
       - 'data/reel.json'
+      - 'assets/**'
+      - '!assets/og/**'
+      - '!assets/avif/**'
 
 permissions:
   contents: write
@@ -68,6 +76,17 @@ jobs:
         with:
           python-version: '3.x'
 
+      # Pillow is pinned: see NEUTRAL_OFFSET in the script. Without it the script still writes the data and the code, and lists the new images
+      # as JPEG, so neither this step nor the next may hold back the bump. A failure is
+      # reported by the last step instead.
+      - run: pip install pillow==13.0.0 numpy
+        continue-on-error: true
+
+      - name: Build the light files
+        id: build
+        run: python3 scripts/build_site_files.py
+        continue-on-error: true
+
       - run: python3 scripts/bump_asset_versions.py
 
       - name: Commit version bump
@@ -79,6 +98,8 @@ jobs:
           # drift 13 versions behind before Aug 2026, and privacy/ and terms/ would
           # have repeated it in Sept 2026. The script discovers its own file list now.
           git add -u
+          # The light files can be new, which -u doesn't cover.
+          git add assets/avif assets/hero-poster.webp data/home.json data/p '*.min.css' '*.min.js'
           if git diff --cached --quiet; then
             echo "No version change to commit."
           else
@@ -98,3 +119,9 @@ jobs:
             echo "Could not push after 3 attempts." >&2
             exit 1
           fi
+
+      - name: Report a failed build
+        if: steps.build.outcome == 'failure'
+        run: |
+          echo "build_site_files.py failed; see the 'Build the light files' step." >&2
+          exit 1

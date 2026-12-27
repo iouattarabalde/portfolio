@@ -1043,6 +1043,11 @@ body.same-doc-transition .site-nav {
 }
 
 
+/* <picture> only offers the AVIF next to the JPEG (Dec 2026); it has no box of its own. */
+.work-card picture,
+.gallery-item picture,
+.next-project picture { display: contents; }
+
 .work-card .thumb {
   position: absolute;
   inset: 0;

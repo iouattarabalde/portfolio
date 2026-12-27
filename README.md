@@ -78,6 +78,7 @@ Dès qu'il faut *modifier du code* (pas juste remplacer un fichier), retour à C
 | `video/reel.mp4` | Même reel en H.264, filet de compatibilité pour Safari ≤16 / iOS ≤16 |
 | `assets/` | Stills et vignettes des projets |
 | `fonts/` | Les deux polices du site (Big Shoulders Display pour les titres et le logo, Fragment Mono pour le reste, depuis septembre 2026) en WOFF2, sous-ensembles latin et latin-ext, licence SIL OFL. Déclarées dans `style.css` (section « Typefaces »). Servies depuis le site plutôt que Google Fonts depuis septembre 2026 : une connexion de moins au premier chargement, et plus aucun décalage du texte quand la police arrive. Pour remplacer une police, changer aussi le nom du fichier (ces fichiers n'ont pas de cache-buster) |
+| `assets/avif/`, `assets/hero-poster.webp`, `data/home.json`, `data/p/`, `style.min.css`, `site.min.js`, `i18n.min.js` | **Générés**, ne pas éditer à la main : les versions légères que les pages publiques téléchargent — voir "Fichiers légers" |
 | `assets/og/` | **Généré**, ne pas éditer à la main : une image de partage 1200×630 par projet |
 | `project/` | **Généré**, ne pas éditer à la main : une coquille HTML par projet, qui porte les balises Open Graph que les crawlers lisent puis redirige vers la vraie page |
 | `scripts/` | Scripts Python lancés par les automatisations : validation de `projects.json`, génération des coquilles de partage + du sitemap, incrément des cache-busters. Contient aussi deux scripts lancés à la main sur le Mac et pas dans la CI : l'encodage du reel (`encode_reel.py`) et le rattrapage des dimensions de stills (`backfill_gallery_dimensions.py`, idempotent — à relancer si une image est remplacée hors admin) |
@@ -425,6 +426,28 @@ déploiement silencieusement — le site restait sur l'ancienne version.
 Si malgré tout un changement récent n'apparaît pas après une minute ou deux, ce n'est
 généralement pas un problème de données : un nouveau commit (n'importe lequel) suffit à
 relancer un déploiement propre.
+
+## Fichiers légers (déc. 2026)
+
+Les pages publiques ne téléchargent pas les fichiers qu'on édite, mais des versions légères
+produites par `scripts/build_site_files.py` :
+
+| Source | Ce que le site charge |
+|---|---|
+| Vignettes et stills JPEG | Des AVIF en plusieurs largeurs (`assets/avif/`) ; le navigateur prend celle qui correspond à la taille affichée |
+| `assets/hero-poster.jpg` | `assets/hero-poster.webp` |
+| `data/projects.json` | `data/home.json` pour l'accueil, `data/p/<id>.json` pour chaque projet |
+| `style.css`, `site.js`, `i18n.js` | Les mêmes sans commentaires (`.min`) |
+
+- **Rien à faire après une sauvegarde admin** : l'automatisation du cache-buster lance le script
+  et commite le tout ensemble. L'admin attend cette étape avant d'afficher « En ligne ✓ ».
+- **Rien ne casse sans eux** : sans `home.json` ou `p/<id>.json`, la page lit `projects.json` ;
+  sans AVIF (ou dans un navigateur qui ne le lit pas), elle montre le JPEG. Le lightbox
+  agrandit toujours l'original.
+- **En modifiant `style.css`, `site.js` ou `i18n.js` à la main**, lancer
+  `python3 scripts/build_site_files.py` avant de regarder le résultat en local et de commiter.
+- Le script reconnaît les images à leur contenu : seules les nouvelles sont encodées, et les
+  AVIF dont l'original a disparu sont effacés.
 
 ## Automatisations
 

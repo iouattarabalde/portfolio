@@ -1702,6 +1702,24 @@ function setPill(state, text, html) {
   }
 }
 
+// The grid reads data/home.json, which a workflow builds from projects.json right after the
+// save (Dec 2026). Its "rev" says which projects.json it was built from, so a project save
+// is only announced online once that file has followed.
+async function homeRevision(text) {
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, '0')).join('').slice(0, 16);
+}
+async function isLive(path, expected) {
+  const read = async (p) => {
+    const res = await fetch(`../${p}?t=${Date.now()}`, { cache: 'no-store' });
+    return res.ok ? res.text() : null;
+  };
+  if ((await read(path)) !== expected) return false;
+  if (path !== 'data/projects.json') return true;
+  const home = await read('data/home.json');
+  return !!home && JSON.parse(home).rev === (await homeRevision(expected));
+}
+
 function trackPublish(path, expected) {
   const watch = { path, expected, started: Date.now() };
   publishWatch = watch;
@@ -1711,8 +1729,8 @@ function trackPublish(path, expected) {
       await wait(PUBLISH_POLL_MS);
       if (publishWatch !== watch) return;
       try {
-        const res = await fetch(`../${path}?t=${Date.now()}`, { cache: 'no-store' });
-        if (res.ok && (await res.text()) === expected) {
+        if (await isLive(path, expected)) {
+          if (publishWatch !== watch) return;
           publishWatch = null;
           setPill('live', 'En ligne ✓');
           return;
